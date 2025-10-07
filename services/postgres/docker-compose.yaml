@@ -1,0 +1,17 @@
+
+version: '3.8'
+
+name: adventum_postgres
+
+services:
+  postgres:
+    image: postgres:latest
+    container_name: postgres
+    environment:
+      - POSTGRES_PASSWORD=mysecretpassword
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    ports:
+      - "9432:5432"
+    volumes:
+      - ./data/postgresql_data:/var/lib/postgresql/data
+    restart: unless-stopped
