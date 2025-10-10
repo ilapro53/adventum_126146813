@@ -10,15 +10,16 @@
 ## Вводные данные
 
 - **СУБД:** PostgreSQL
+- **ЯП**: Python
 - **Страница Вконтакте:** [https://vk.com/eugene_kaspersky](https://vk.com/eugene_kaspersky)
-- **Таблица с данными:** [./sql_analytics/users_posts.csv](./sql_analytics/users_posts.csv)
+- **Таблица с данными потов:** [./sql_analytics/users_posts.csv](./sql_analytics/users_posts.csv)
 
 ## Ответы на вопросы
 
 > **Вопрос:** Что больше всего влияет на количество лайков: время суток публикации, день недели или промежуток между постами?
 
-**Файл с SQL-запросами:** [./sql_analytics/main.postgres.sql](./sql_analytics/main.postgres.sql)
-**Файл CSV с результатами:** [./sql_analytics/report.csv](./sql_analytics/report.csv)
+- **Файл с SQL-запросами:** [./sql_analytics/main.postgres.sql](./sql_analytics/main.postgres.sql)
+- **Файл CSV с результатами:** [./sql_analytics/report.csv](./sql_analytics/report.csv)
 
 **Таблица с результатами:**
 | stat | val | abs\_val |
