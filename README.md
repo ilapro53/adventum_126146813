@@ -1,4 +1,16 @@
 
+###### Содержание
+
+- [Тестовое задание](#тестовое-задание)
+- [Результаты](#результаты)
+  - [Вводные данные](#вводные-данные)
+  - [Ответы на вопросы](#ответы-на-вопросы)
+  - [Структура базы данных](#структура-базы-данных)
+  - [Содержание репозитория](#содержание-репозитория)
+
+###### Другое
+
+- [./PARSER_README.md](./PARSER_README.md) - файл с инструкцией для парсера
 
 # Тестовое задание
 
@@ -36,6 +48,20 @@
 - Ответы на вопросы представлены в формате CSV.
 - Также:
   - В папке [./services/postgres/](./services/postgres/) находится файл [docker-compose.yaml](./services/postgres/docker-compose.yaml) с конфигурацией Docker Compose для запуска тестовой базы данных PostgreSQL.
+
+**Быстрый запуск (linux):**
+
+1. Запустить тестовую базу данных PostgreSQL:
+```bash
+docker-compose -f ./services/postgres/docker-compose.yaml up
+```
+
+2. Запустить парсер для сбора данных:
+```bash
+python3 cli.py posts2pg -i 302262930 -d -ph 127.0.0.1 -po 9432 -pd postgres -pu postgres -pw mysecretpassword -t <токен VK>
+```
+
+3. Открыть [./sql_analytics/main.postgres.sql](./sql_analytics/main.postgres.sql) в любом SQL-редакторе для выполнения запросов.
 
 ## Структура базы данных
 
