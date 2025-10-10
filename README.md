@@ -1,87 +1,72 @@
 
 
-Тестовое задание:
+# Тестовое задание
 
 > Возьмите свою страницу Вконтакте, соберите по ней таблицу с датой постов и количеством лайков и напишите SQL-запросы, которые позволят ответить на вопрос: что больше всего влияет на количество лайков: время суток публикации, день недели или промежуток между постами.
-В качестве ответа приложите таблицу в формате CSV, SQL-запросы с необходимыми пояснениями и выводом. Вместо своей страницы можно взять станицу друга(или любую открытую страницу), в любом случае укажите адрес страницы.
+В качестве ответа приложите таблицу в формате CSV, SQL-запросы с необходимыми пояснениями и выводом. Вместо своей страницы можно взять станицу друга (или любую открытую страницу), в любом случае укажите адрес страницы.
 
+# Результаты
 
-**Оглавление:**
-- [Загрузка данных в PostgreSQL](#загрузка-данных-в-postgresql)
-  - [Загрузка данных через CLI](#загрузка-данных-через-cli)
-    - [Параметры CLI и .env](#параметры-cli-и-env)
-  - [Скрипты SQL для работы программы](#скрипты-sql-для-работы-программы)
-  - [Загрузка данных из файла](#загрузка-данных-из-файла)
-  - [Аналитические скрипты SQL](#аналитические-скрипты-sql)
+## Вводные данные
 
-## Загрузка данных в PostgreSQL
+- **СУБД:** PostgreSQL
+- **Страница Вконтакте:** [https://vk.com/eugene_kaspersky](https://vk.com/eugene_kaspersky)
+- **Таблица с данными:** [./sql_analytics/users_posts.csv](./sql_analytics/users_posts.csv)
 
-### Загрузка данных через CLI
+## Ответы на вопросы
 
-Утилиты CLI:
-- `posts2pg` - парсить страницу VK и загрузить в postgres данные: id поста, дата, кол-во лайков
+> **Вопрос:** Что больше всего влияет на количество лайков: время суток публикации, день недели или промежуток между постами?
 
-Параметры `posts2pg`:
-```
-options:
-  -h, --help            show this help message and exit
-  -i VK_PAGE_ID, --vk_page_id VK_PAGE_ID
-                        ID страницы VK
-  -l POSTS_LIMIT, --posts_limit POSTS_LIMIT
-                        Лимит постов для парсинга (по умолчанию None - парсить все посты)
-  -t VK_ACCESS_TOKEN, -at VK_ACCESS_TOKEN, --vk_access_token VK_ACCESS_TOKEN
-                        Access token VK (по умолчанию None - использовать переменную окружения VK_ACCESS_TOKEN)
-  -ph POSTGRES_HOST, --postgres_host POSTGRES_HOST
-                        Имя хоста postgres
-  -po POSTGRES_PORT, --postgres_port POSTGRES_PORT
-                        Порт postgres
-  -pd POSTGRES_DATABASE, --postgres_database POSTGRES_DATABASE
-                        Имя базы данных postgres
-  -pu POSTGRES_USER, --postgres_user POSTGRES_USER
-                        Имя пользователя postgres
-  -pw POSTGRES_PASSWORD, --postgres_password POSTGRES_PASSWORD
-                        Пароль postgres
-  -ll LOG_LEVEL, --log_level LOG_LEVEL
-                        Уровень логирования (0 - DEFAULT, 1 - INFO)
-  -e ENV, --env ENV     Путь к файлу с переменными окружения (по умолчанию .env)
-  -d, --drop            Удалить таблицу, если она существует
-```
+**Файл с SQL-запросами:** [./sql_analytics/main.postgres.sql](./sql_analytics/main.postgres.sql)
+**Файл CSV с результатами:** [./sql_analytics/report.csv](./sql_analytics/report.csv)
 
-CLI может брать аргументы из `.env` файла, если они не указаны в CLI и файл `.env` существует. Путь к файлу `*.env` можно указать с помощью параметра `-e` или `--env`. Путь по умолчанию - `.env` (`./.env`).
+**Таблица с результатами:**
+| stat | val | abs\_val |
+| :--- | :--- | :--- |
+| time\_corr | -0.20501342320079832 | 0.20501342320079832 |
+| dow\_corr | -0.03426653687508151 | 0.03426653687508151 |
+| interval\_corr | -0.01608647447356708 | 0.01608647447356708 |
 
-Пример `.env` файла:
+**Вывод:** ***Время суток** публикации является **наиболее значимым фактором**, влияющим на количество лайков, однако по модулю она **меньше 0.3**, что считается ***слабой корреляцией*** (то есть не сушественной). Также значение **отрицательное**, что означает, что корреляция **обратная** (количество лайков больше на постах, опубликованных утром или после полуночи).*
 
-```
-ACCESS_TOKEN=myverylongaccesstoken01234567890123456789abcdefghijklmnopqrstuvw012345
-POSTGRES_HOST=127.0.0.1
-POSTGRES_PORT=9432
-POSTGRES_DATABASE=postgres
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=mysecretpassword
-```
+**В ходее решения:**
+- Разработан парсер для сбора данных через VK API и загрузки в PostgreSQL.
+- Написаны SQL-запросы для анализа данных и ответа на вопрос.
+- Ответы на вопросы представлены в формате CSV.
+- Также:
+  - В папке [./services/postgres/](./services/postgres/) находится файл [docker-compose.yaml](./services/postgres/docker-compose.yaml) с конфигурацией Docker Compose для запуска тестовой базы данных PostgreSQL.
 
-#### Параметры CLI и .env
+## Структура базы данных
 
-Параметры CLI и .env файла могут дублироваться. В этом случае приоритет имеет аргумент CLI.
+- **Целевая таблица в базе данных:** `postgres.vk_export.users_posts`
+- **Колонки в таблице:**
+  - `user_id` - идентификатор пользователя Вконтакте
+  - `post_id` - идентификатор поста
+  - `post_date` - дата публикации поста
+  - `likes_count` - количество лайков на посте
+- **Промежуточная таблица:** `postgres.vk_export.users_posts_analysis`
+- **Таблица с отчетом:** `postgres.vk_export.report`
+- **Колонки в таблице:**
+  - `stat` - статистика
+  - `val` - значение корреляции
+  - `abs_val` - абсолютное значение корреляции
 
-Таблица соответствия параметров CLI и .env файла:
-| Описание | Параметр CLI | Параметр .env |
-|----------|--------------|---------------|
-| access_token VK | -t, -at, --access_token          | ACCESS_TOKEN |
-| Хост PostgreSQL | -ph, --postgres_host          | POSTGRES_HOST |
-| Порт PostgreSQL | -po, --postgres_port          | POSTGRES_PORT |
-| База данных PostgreSQL | -pd, --postgres_database          | POSTGRES_DATABASE |
-| Пользователь PostgreSQL | -pu, --postgres_user          | POSTGRES_USER |
-| Пароль PostgreSQL | -pw, --postgres_password          | POSTGRES_PASSWORD |
+## Содержание репозитория
 
-### Скрипты SQL для работы программы
-
-В папке `sql_scripts` находятся скрипты SQL, котрые используются программой:
-- './sql_scripts/loading' - скрипты для загрузки данных в PostgreSQL
-
-
-### Загрузка данных из файла
-
-### Аналитические скрипты SQL
-
-В подпапке `sql_analytics` находятся скрипты SQL, которые используются **вручную** для анализа данных в PostgreSQL.
+Файлы:
+- Аналитические SQL-запросы и результаты:
+  - [./sql_analytics/](./sql_analytics/) - папка с SQL-запросами для анализа данных
+  - [./sql_analytics/main.postgres.sql](./sql_analytics/main.postgres.sql) - SQL-запрос для анализа данных и ответа на вопрос
+  - [./sql_analytics/report.csv](./sql_analytics/report.csv) - результат выполнения SQL-запроса в формате CSV для ответа на вопрос "что больше всего влияет на количество лайков".
+- Парсер:
+  - [./PARSER_README.md](./PARSER_README.md) - файл с инструкцией для парсера
+  - [./cli.py](./cli.py) - скрипт для запуска парсера и загрузки данных в PostgreSQL
+  - [./parser.py](./parser.py) - скрипт для парсинга данных с Вконтакте (зависимость для `cli.py`. Не запускается напрямую)
+  - [./posts2postgres.py](./posts2postgres.py) - скрипт для загрузки данных в PostgreSQL (зависимость для `cli.py`. Не запускается напрямую)
+  - [./template.env](./template.env) - пример файла с переменными окружения (скопируйте его в `.env` и заполните своими значениями)
+  - [./sql_scripts/](./sql_scripts/) - папка с SQL-запросами для работы программы (запускается программой)
+  - Другое:
+    - [./.python-version](./.python-version) - файл с указанием версии Python (используется `uv`)
+    - [./pyproject.toml](./pyproject.toml) - файл с конфигурацией проекта
+    - [./uv.lock](./uv.lock) - файл с зависимостями проекта `uv`
+    - [./requirements.txt](./requirements.txt) - файл с зависимостями проекта
