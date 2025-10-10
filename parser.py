@@ -1,5 +1,5 @@
+import os
 
-from itertools import count
 from re import T
 import pandas as pd
 from vk_api import VkApi
@@ -18,18 +18,20 @@ def _init(access_token=None, env_path='.env'):
         token=access_token
     )
 
+
 def resolve_screen_name(page_id, access_token=None, env_path='.env'):
-    #https://dev.vk.com/ru/utils.resolveScreenName
+    # https://dev.vk.com/ru/utils.resolveScreenName
     vk_session = _init(
         access_token=access_token,
         env_path=env_path
     )
-    
+
     vk = vk_session.get_api()
-    posts = vk.utils.resolveScreenName(
+    rt = vk.utils.resolveScreenName(
         screen_name=page_id
     )
-    return posts
+    return rt
+
 
 def parse_page(page_id, limit=None, access_token=None, env_path='.env'):
     vk_session = _init(
@@ -40,12 +42,12 @@ def parse_page(page_id, limit=None, access_token=None, env_path='.env'):
 
     if limit is None:
         limit = float('inf')
-    
+
     i = 0
     all_posts = list()
     while True:
-        i+=1
-        offset = (i-1)*100
+        i += 1
+        offset = (i - 1) * 100
 
         if limit - offset < 100:
             if limit - offset >= 0:
@@ -60,20 +62,21 @@ def parse_page(page_id, limit=None, access_token=None, env_path='.env'):
 
         if posts_count == 0:
             break
-        
+
         posts = vk.wall.get(
             owner_id=page_id,
             count=posts_count,
             offset=offset
         )
-        
+
         limit = min(posts['count'], limit)
         all_posts.extend(posts['items'])
 
         if offset + 100 >= limit:
             break
-    
+
     return all_posts
+
 
 if __name__ == '__main__':
     pass

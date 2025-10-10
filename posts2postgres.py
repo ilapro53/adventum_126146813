@@ -1,22 +1,21 @@
-
-from psycopg2.extras import execute_values
-
-from parser import parse_page, resolve_screen_name
-import pandas as pd
+import os
 
 from dotenv import load_dotenv
-import os
+import pandas as pd
+from psycopg2.extras import execute_values
 from sqlalchemy import create_engine
 
-def _init(
-        postgres_host=None, 
-        postgres_port=None, 
-        postgres_database=None, 
-        postgres_user=None, 
-        postgres_password=None, 
-        env_path='.env'
-    ):
+from parser import parse_page
 
+
+def _init(
+        postgres_host=None,
+        postgres_port=None,
+        postgres_database=None,
+        postgres_user=None,
+        postgres_password=None,
+        env_path='.env'
+):
     load_dotenv(env_path)
 
     if postgres_host is None:
@@ -37,18 +36,20 @@ def _init(
     conn = engine.raw_connection()
     cursor = conn.cursor()
 
-    return engine, conn, cursor 
+    return engine, conn, cursor
+
 
 def read_file(path):
     with open(path, "r") as f:
         content = f.read()
     return content
 
+
 def prep_data(posts, vk_page_id):
     fields_filter = ['id', 'date', 'likes']
     df = pd.DataFrame(posts)
     df['date'] = pd.to_datetime(df['date'], unit='s')
-    df = df.loc[:,fields_filter]
+    df = df.loc[:, fields_filter]
     df['likes'] = df['likes'].apply(lambda x: x['count'])
     df['user_id'] = vk_page_id
     df = df.rename(
@@ -62,25 +63,24 @@ def prep_data(posts, vk_page_id):
     df = df[['user_id', 'post_id', 'post_date', 'likes_count']]
     return df
 
+
 def posts2postgres(
-        vk_page_id: int, 
-        # table_name: str, 
+        vk_page_id: int,
         posts_limit=None,
         vk_access_token=None,
-        postgres_host=None, 
-        postgres_port=None, 
-        postgres_database=None, 
-        postgres_user=None, 
-        postgres_password=None, 
+        postgres_host=None,
+        postgres_port=None,
+        postgres_database=None,
+        postgres_user=None,
+        postgres_password=None,
         env_path='.env',
         log_level=1,
         drop=False
-    ):
-
+):
     try:
         if log_level >= 1:
             print(f'Подключение к postgres...')
-        
+
         engine, conn, cursor = _init(
             postgres_host=postgres_host,
             postgres_port=postgres_port,
@@ -89,25 +89,24 @@ def posts2postgres(
             postgres_password=postgres_password,
             env_path=env_path
         )
-        
+
         if log_level >= 1:
             print(f'Парсинг страницы {vk_page_id}...')
 
         posts = parse_page(
             vk_page_id,
-            access_token=vk_access_token, 
-            env_path=env_path, 
+            access_token=vk_access_token,
+            env_path=env_path,
             limit=posts_limit
         )
 
         posts = prep_data(posts, vk_page_id=vk_page_id)
-        print(posts.columns)
-        
-        if log_level >= 1: 
+
+        if log_level >= 1:
             print(f'Запись {len(posts)} постов в таблицу...')
-        
+
         # ------ [ Чтение скриптов ] ------
-        
+
         if log_level >= 1:
             print('Чтение скриптов...')
 
@@ -128,7 +127,7 @@ def posts2postgres(
         )
 
         # ------ [ Загрузка таблицы в БД ] ------ 
-        
+
         if log_level >= 1:
             print(f'Загрузка таблицы в БД...')
 
@@ -152,7 +151,7 @@ def posts2postgres(
 
         if log_level >= 1:
             print(f'Закрытие соединения с postgres...')
-        
+
         conn.commit()
         conn.close()
         engine.dispose()
@@ -161,13 +160,17 @@ def posts2postgres(
             print(f'Успешно')
     except Exception as e:
         try:
+            # noinspection PyUnboundLocalVariable
             if conn:
+                # noinspection PyUnboundLocalVariable
                 conn.close()
         except UnboundLocalError:
             pass
-            
+
         try:
+            # noinspection PyUnboundLocalVariable
             if engine:
+                # noinspection PyUnboundLocalVariable
                 engine.dispose()
         except UnboundLocalError:
             pass
