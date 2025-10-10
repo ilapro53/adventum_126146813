@@ -1,11 +1,9 @@
 import os
 
-from re import T
+from dotenv import load_dotenv
 import pandas as pd
 from vk_api import VkApi
-from dotenv import load_dotenv
-import os
-from datetime import datetime
+
 
 def _init(access_token=None, env_path='.env'):
     load_dotenv(env_path)
